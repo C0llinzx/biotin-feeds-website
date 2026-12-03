@@ -80,6 +80,7 @@ async function request(path, options = {}) {
     method: options.body ? "POST" : "GET",
     headers: {
       ...(options.token ? {"Cf-Access-Jwt-Assertion": options.token} : {}),
+      ...(options.cookie ? {Cookie: "other=1; CF_Authorization=" + options.cookie + "; last=2"} : {}),
       ...(options.body ? {Origin: options.origin ?? base} : {}),
     },
     body: options.body ? new URLSearchParams(options.body) : undefined,
@@ -93,6 +94,9 @@ assert.equal((await request("/editor/", {token: await sign("first@example.com", 
 assert.equal((await request("/editor/", {token: await sign("first@example.com", {exp: 123})})).status, 403);
 const badToken = token.slice(0, token.lastIndexOf(".") + 1) + "invalid_signature";
 assert.equal((await request("/editor/", {token: badToken})).status, 403);
+assert.equal((await request("/editor/", {cookie: token})).status, 200);
+assert.equal((await request("/editor/", {cookie: badToken})).status, 403);
+assert.equal((await request("/editor/", {token: badToken, cookie: token})).status, 403);
 assert.equal((await request("/editor/", {token: await sign("second@example.com")})).status, 200);
 const dashboard = await request("/editor/?page=layer-mash", {token});
 assert.equal(dashboard.status, 200);
