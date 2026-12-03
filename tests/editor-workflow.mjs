@@ -102,12 +102,14 @@ assert.equal((await request("/editor/", {token: await sign("second@example.com")
 const dashboard = await request("/editor/?page=layer-mash", {token});
 assert.equal(dashboard.status, 200);
 assert.match(dashboard.headers.get("Cache-Control"), /no-store/);
+assert.equal(dashboard.headers.get("Referrer-Policy"), "same-origin");
 assert.match(await dashboard.text(), /Save draft/);
 
 const page = "layer-mash";
 const body = Object.fromEntries(pages[page].fields.map(field => [field.id, field.value]));
 Object.assign(body, {page, version: "0", name: 'First <trial> "headline"'});
 assert.equal((await request("/editor/save", {token, body, origin: "https://example.com"})).status, 400);
+assert.equal((await request("/editor/save", {token, body, origin: "null"})).status, 400);
 assert.equal((await request("/editor/save", {token, body})).status, 303);
 assert.equal((await request("/editor/save", {token, body})).status, 409);
 await request("/products/layer-mash/");
@@ -116,6 +118,7 @@ assert.deepEqual(effect('[data-content-field="name"]', "setInnerContent"), []);
 const draft = await request("/editor/preview?page=layer-mash&version=1", {token});
 assert.equal(draft.status, 200);
 assert.match(draft.headers.get("Cache-Control"), /no-store/);
+assert.equal(draft.headers.get("Referrer-Policy"), "same-origin");
 assert.deepEqual(effect('[data-content-field="name"]', "setInnerContent"), [body.name]);
 const toolbar = effect("body", "prepend")[0];
 assert.match(toolbar, /Publish this page/);
