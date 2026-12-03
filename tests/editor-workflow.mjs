@@ -1,0 +1,153 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { pages } from "../lib/editor-pages.js";
+import { onRequest } from "../functions/_middleware.js";
+
+const database = new DatabaseSync(":memory:");
+database.exec(readFileSync("migrations/0001_editable_pages.sql", "utf8"));
+const CONTENT_DB = {
+  prepare(sql) {
+    const statement = database.prepare(sql);
+    const bound = parameters => ({
+      first: async () => statement.get(...parameters) ?? null,
+      all: async () => ({results: statement.all(...parameters)}),
+      run: async () => ({meta: statement.run(...parameters)}),
+    });
+    return {bind: (...values) => bound(values), ...bound([])};
+  },
+};
+
+const {publicKey, privateKey} = await crypto.subtle.generateKey({
+  name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 2048,
+  publicExponent: new Uint8Array([1, 0, 1]),
+}, true, ["sign", "verify"]);
+const jwk = await crypto.subtle.exportKey("jwk", publicKey);
+jwk.kid = "test-signing-key";
+const domain = "https://biotin-test.cloudflareaccess.com";
+const audience = "a".repeat(64);
+globalThis.fetch = async url => {
+  assert.equal(url, domain + "/cdn-cgi/access/certs");
+  return Response.json({keys: [jwk]});
+};
+const base = "https://biotinfeeds.com";
+
+function asset(request) {
+  const path = new URL(request.url).pathname;
+  const file = "dist" + path + "index.html";
+  return new Response(readFileSync(file, "utf8"), {headers: {"Content-Type": "text/html", ETag: "old"}});
+}
+
+const env = {CONTENT_DB, ACCESS_TEAM_DOMAIN: domain, ACCESS_AUD: audience,
+  EDITOR_EMAILS: "first@example.com,second@example.com",
+  ASSETS: {fetch: asset},
+};
+
+async function sign(email, claims = {}) {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const input = encode({alg: "RS256", kid: jwk.kid}) + "." + encode({
+    iss: domain, aud: [audience], exp: Date.now() / 1000 + 60, email, ...claims,
+  });
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, new TextEncoder().encode(input));
+  return input + "." + Buffer.from(signature).toString("base64url");
+}
+const token = await sign("first@example.com");
+
+let rewriterSelectors;
+globalThis.HTMLRewriter = class {
+  constructor() { this.selectors = new Map(); }
+  on(selector, handlers) {
+    if (!this.selectors.has(selector)) this.selectors.set(selector, []);
+    this.selectors.get(selector).push(handlers);
+    return this;
+  }
+  transform(response) {
+    rewriterSelectors = this.selectors;
+    return response;
+  }
+};
+
+function effect(selector, method) {
+  const values = [];
+  for (const handlers of rewriterSelectors.get(selector) ?? []) {
+    handlers.element({[method]: (...parameters) => values.push(...parameters)});
+  }
+  return values;
+}
+
+async function request(path, options = {}) {
+  const req = new Request(base + path, {
+    method: options.body ? "POST" : "GET",
+    headers: {
+      ...(options.token ? {"Cf-Access-Jwt-Assertion": options.token} : {}),
+      ...(options.body ? {Origin: options.origin ?? base} : {}),
+    },
+    body: options.body ? new URLSearchParams(options.body) : undefined,
+  });
+  return onRequest({request: req, env, next: candidate => asset(candidate ?? req)});
+}
+
+assert.equal((await request("/editor/")).status, 403);
+assert.equal((await request("/editor/", {token: await sign("outsider@example.com")})).status, 403);
+assert.equal((await request("/editor/", {token: await sign("first@example.com", {aud: ["wrong"]})})).status, 403);
+assert.equal((await request("/editor/", {token: await sign("first@example.com", {exp: 123})})).status, 403);
+const badToken = token.slice(0, token.lastIndexOf(".") + 1) + "invalid_signature";
+assert.equal((await request("/editor/", {token: badToken})).status, 403);
+assert.equal((await request("/editor/", {token: await sign("second@example.com")})).status, 200);
+const dashboard = await request("/editor/?page=layer-mash", {token});
+assert.equal(dashboard.status, 200);
+assert.match(dashboard.headers.get("Cache-Control"), /no-store/);
+assert.match(await dashboard.text(), /Save draft/);
+
+const page = "layer-mash";
+const body = Object.fromEntries(pages[page].fields.map(field => [field.id, field.value]));
+Object.assign(body, {page, version: "0", name: 'First <trial> "headline"'});
+assert.equal((await request("/editor/save", {token, body, origin: "https://example.com"})).status, 400);
+assert.equal((await request("/editor/save", {token, body})).status, 303);
+assert.equal((await request("/editor/save", {token, body})).status, 409);
+await request("/products/layer-mash/");
+assert.deepEqual(effect('[data-content-field="name"]', "setInnerContent"), []);
+
+const draft = await request("/editor/preview?page=layer-mash&version=1", {token});
+assert.equal(draft.status, 200);
+assert.match(draft.headers.get("Cache-Control"), /no-store/);
+assert.deepEqual(effect('[data-content-field="name"]', "setInnerContent"), [body.name]);
+const toolbar = effect("body", "prepend")[0];
+assert.match(toolbar, /Publish this page/);
+assert.match(toolbar, /value="1"/);
+assert.equal((await request("/editor/preview?page=layer-mash&version=1")).status, 403);
+
+body.version = "1";
+body.name = "Latest headline </script>";
+body.description = "Fresh description";
+assert.equal((await request("/editor/save", {token, body})).status, 303);
+assert.equal((await request("/editor/preview?page=layer-mash&version=1", {token})).status, 409);
+assert.equal((await request("/editor/publish", {token, body: {page, version: "1"}})).status, 409);
+assert.equal((await request("/editor/preview?page=layer-mash&version=2", {token})).status, 200);
+assert.equal((await request("/editor/publish", {token, body: {page, version: "2"}})).status, 303);
+
+const product = await request("/products/layer-mash/");
+assert.equal(product.status, 200);
+assert.equal(product.headers.get("ETag"), null);
+assert.deepEqual(effect('[data-content-field="name"]', "setInnerContent"), [body.name]);
+assert.deepEqual(effect('[data-content-field="description"]', "setInnerContent"), [body.description]);
+const homepage = await request("/");
+assert.equal(homepage.status, 200);
+const published = effect("head", "append")[0];
+assert.equal((published.match(/<\/script>/g) || []).length, 1);
+assert.match(published, /Latest headline \\u003c\/script>/);
+assert.match(published, /Fresh description/);
+
+for (const [id, pageInfo] of Object.entries(pages)) {
+  const markup = readFileSync("dist" + pageInfo.path + "index.html", "utf8");
+  const ids = new Set(pageInfo.fields.map(field => field.id));
+  assert.equal(ids.size, pageInfo.fields.length);
+  for (const field of pageInfo.fields) {
+    assert.ok(field.value.length <= (field.multiline ? 2000 : 160), field.id);
+    if (!["finder-pullets", "finder-broilers", "finder-ruminants"].includes(field.id)) {
+      assert.equal(markup.split('data-content-field="' + field.id + '"').length, 2, id + " " + field.id);
+    }
+  }
+}
+
+console.log("Verified authorization, exact draft versions, separate public content, publishing, and field mappings.");

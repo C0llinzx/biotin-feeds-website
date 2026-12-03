@@ -1,3 +1,4 @@
+const biotinContent = JSON.parse(document.getElementById('biotin-published-content')?.textContent || '{}');
 const products = [
   {id:'layer-mash',name:'Layer Mash',filter:'mash',category:'Layers',type:'Complete mash',bestFor:'Mature laying birds',benefit:'Supports sustained egg production and desirable egg quality.',points:['Formulated for enduring high production','Supports desirable egg size and yolk colour']},
   {id:'grower-mash',name:'Grower Mash',filter:'mash',category:'Chicks & pullets',type:'Complete mash',bestFor:'Growing pullets',benefit:'Balanced nutrition for healthy pullet development.',points:['Supports healthy pullet development','Provides nutrition towards reproductive maturity']},
@@ -11,7 +12,7 @@ const products = [
   {id:'chick-40',name:'Chick 40% Concentrate',filter:'concentrate',category:'Chicks & pullets',type:'Concentrate',bestFor:'Chick-feed formulation',benefit:'Concentrated nutrients for the brooding stage.',points:['Supports smooth brooding','Supports healthy chick development']},
   {id:'broiler-50',name:'Broiler 50% Concentrate',filter:'concentrate',category:'Broilers',type:'Concentrate',bestFor:'Broiler-feed formulation',benefit:'Concentrated support for broiler frame and weight development.',points:['Supports frame development','Formulated for efficient conversion']},
   {id:'ruminant',name:'Ruminant Concentrate',filter:'ruminant',category:'Cattle / ruminants',type:'Concentrate',bestFor:'Cattle and other ruminants',benefit:'Balanced nutrition for healthy growth and animal condition.',points:['Supports healthy growth','Supports animal condition and meat quality']}
-].map(product => ({...product, image:`assets/products/${product.id}-cutout.webp`}));
+].map(product => ({...product, ...biotinContent.products?.[product.id], image:`assets/products/${product.id}-cutout.webp`}));
 
 const categoryConfig = {
   layers:{label:'Layers',title:'Feed for enduring production',animal:'assets/animals-layers-v3.webp',alt:'Healthy laying hen with eggs',ids:['layer-mash','prelay-mash','layer-40']},
@@ -19,6 +20,10 @@ const categoryConfig = {
   broilers:{label:'Broilers',title:'From brooding to finishing',animal:'assets/animals-broilers-v2.webp',alt:'Healthy adult broiler with a smaller chick',ids:['broiler-prestarter','broiler-starter','broiler-finisher','broiler-50']},
   ruminants:{label:'Cattle / ruminants',title:'Balanced nutrition for healthy growth',animal:'assets/animals-ruminants-v4.webp',alt:'Healthy Nigerian cattle standing beside a goat',ids:['ruminant']}
 };
+
+for (const [key, category] of Object.entries(categoryConfig)) {
+  category.title = biotinContent.home?.['finder-' + key] ?? category.title;
+}
 
 const els = {
   tabs:[...document.querySelectorAll('.animal-tab')], stage:document.getElementById('feedStage'), animal:document.getElementById('animalImage'), stageAnimal:document.getElementById('stageAnimal'), title:document.getElementById('feedTitle'), options:document.getElementById('feedOptions'), bag:document.getElementById('bagImage'), type:document.getElementById('productType'), name:document.getElementById('productName'), benefit:document.getElementById('productBenefit'), whats:document.getElementById('productWhatsapp')
@@ -51,9 +56,13 @@ dialog.querySelector('.dialog-close').addEventListener('click',()=>dialog.close(
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 
 const catalog=document.getElementById('catalogGrid');
+function escapeProductText(value) {
+  return value.replace(/[&<>"']/g, character => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[character]);
+}
+
 function renderCatalog(filter='all'){
   const visible=filter==='all'?products:products.filter(p=>p.filter===filter);
-  catalog.replaceChildren(...visible.map((p,i)=>{const article=document.createElement('article');article.className='product-card reveal visible';article.innerHTML=`<div class="card-meta"><span>${p.category}</span><span class="card-number">${String(i+1).padStart(2,'0')}</span></div><button class="product-photo" type="button" aria-label="Quick view ${p.name}"><img src="${p.image}" alt="Biotin Feeds ${p.name} bag" loading="lazy" decoding="async" width="600" height="800"></button><div class="product-labels"><span class="product-format">${p.type}</span><span class="product-stage">${p.bestFor}</span></div><h3>${p.name}</h3><p>${p.benefit}</p><a class="text-button" href="products/${p.id}/" aria-label="View ${p.name} product page">View product <span>↗</span></a>`;article.querySelector('.product-photo').addEventListener('click',()=>openProduct(p));return article}));
+  catalog.replaceChildren(...visible.map((p,i)=>{const article=document.createElement('article');article.className='product-card reveal visible';article.innerHTML=`<div class="card-meta"><span>${p.category}</span><span class="card-number">${String(i+1).padStart(2,'0')}</span></div><button class="product-photo" type="button" aria-label="Quick view ${escapeProductText(p.name)}"><img src="${p.image}" alt="Biotin Feeds ${escapeProductText(p.name)} bag" loading="lazy" decoding="async" width="600" height="800"></button><div class="product-labels"><span class="product-format">${p.type}</span><span class="product-stage">${p.bestFor}</span></div><h3>${escapeProductText(p.name)}</h3><p>${escapeProductText(p.benefit)}</p><a class="text-button" href="products/${p.id}/" aria-label="View ${escapeProductText(p.name)} product page">View product <span>↗</span></a>`;article.querySelector('.product-photo').addEventListener('click',()=>openProduct(p));return article}));
 }
 renderCatalog();
 document.querySelectorAll('.catalog-tab').forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.catalog-tab').forEach(t=>t.classList.remove('active'));tab.classList.add('active');renderCatalog(tab.dataset.filter)}));
