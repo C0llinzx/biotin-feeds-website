@@ -1,8 +1,10 @@
 import { editorEmail, editorIsConfigured } from "../lib/editor-auth.js";
+import { privateHeaders } from "../lib/editor-http.js";
 import { pages } from "../lib/editor-pages.js";
+import { photoChange, photoRoute, readPhotoForm, referencesPhoto } from "../lib/editor-photos.js";
 import { renderPage } from "../lib/editor-render.js";
 import { publishDraft, readPage, readPublished, saveDraft } from "../lib/editor-store.js";
-import { dashboard, dashboardPath, message, privateHeaders } from "../lib/editor-view.js";
+import { dashboard, dashboardPath, message } from "../lib/editor-view.js";
 
 const pagesByPath = new Map(Object.entries(pages).map(([id, page]) => [page.path, id]));
 const editorRoot = "/editor/";
@@ -18,8 +20,8 @@ function redirect(path) {
   return new Response(null, {status: 303, headers});
 }
 
-function conflict(page) {
-  return message("This draft has changed", "Open the editor to review the latest saved draft.", 409, dashboardPath(page));
+function conflict(page, photos = false) {
+  return message("This draft has changed", "Open the editor to review the latest saved draft.", 409, dashboardPath(page, photos));
 }
 
 function formDataToDraft(form, page) {
@@ -32,6 +34,56 @@ function formDataToDraft(form, page) {
     if (text !== original) entries.push([id, text]);
   }
   return Object.fromEntries(entries);
+}
+
+async function servePhoto(context, match, privateView) {
+  const {env, request} = context;
+  const [, , page, asset] = match;
+  const notFound = () => new Response(null, {status: 404, headers: {"Cache-Control": "no-store"}});
+  if (!Object.hasOwn(pages, page) || !env.CONTENT_DB || !env.PHOTO_BUCKET) return notFound();
+  if (request.method !== "GET" && request.method !== "HEAD") return notFound();
+  const state = await readPage(env.CONTENT_DB, page);
+  if (!referencesPhoto(state.published, asset) && !(privateView && referencesPhoto(state.draft, asset))) {
+    return notFound();
+  }
+  const headers = privateView ? privateHeaders() : new Headers({
+    "Cache-Control": "public, no-cache", "X-Content-Type-Options": "nosniff",
+  });
+  const etag = '"' + asset + '"';
+  if (!privateView) {
+    headers.set("ETag", etag);
+    if (request.headers.get("If-None-Match") === etag) return new Response(null, {status: 304, headers});
+  }
+  const key = page + "/" + asset;
+  const object = request.method === "HEAD" ? await env.PHOTO_BUCKET.head(key) : await env.PHOTO_BUCKET.get(key);
+  if (!object) return notFound();
+  headers.set("Content-Type", object.httpMetadata.contentType);
+  headers.set("Content-Length", String(object.size));
+  return new Response(request.method === "HEAD" ? null : object.body, {headers});
+}
+
+async function saveImage(context, url) {
+  const {request, env} = context;
+  if (!env.PHOTO_BUCKET) return message("Photo storage unavailable", "Image storage still needs to be configured.", 503);
+  const form = await readPhotoForm(request, url);
+  const id = form?.get("page");
+  const version = parseVersion(form?.get("version"));
+  if (!Object.hasOwn(pages, id) || version === null) {
+    return message("Photo could not be saved", "Open the Photos tab and choose a JPG, PNG or WebP up to 5 MB.", 400);
+  }
+  const state = await readPage(env.CONTENT_DB, id);
+  if (state.draftVersion !== version) return conflict(id, true);
+  const change = await photoChange(env.PHOTO_BUCKET, id, state.draft, form);
+  if (!change.draft) {
+    return message("Photo could not be saved", "Check the photo format and size, and complete its required fields.", 422, dashboardPath(id, true));
+  }
+  if (!await saveDraft(env.CONTENT_DB, id, version, change.draft)) {
+    if (change.asset) {
+      await env.PHOTO_BUCKET.delete(id + "/" + change.asset).catch(() => {});
+    }
+    return conflict(id, true);
+  }
+  return redirect(dashboardPath(id, true) + "&notice=saved");
 }
 
 async function readForm(request, url) {
@@ -65,26 +117,30 @@ async function handleEdit(context, url) {
   const email = await editorEmail(request, env);
   if (!email) return message("Access denied", "Sign in using an approved email address.", 403);
   const db = env.CONTENT_DB;
+  const image = url.pathname.match(photoRoute);
+  if (image) return servePhoto(context, image, true);
+  if (request.method === "POST" && url.pathname === "/editor/images") return saveImage(context, url);
 
   if (request.method === "GET") {
     if (url.pathname === "/editor") return redirect(editorRoot + url.search);
     const id = url.searchParams.get("page") || "home";
     if (!Object.hasOwn(pages, id)) return message("Page unavailable", "Choose a page from the editor.", 404);
     const page = pages[id];
+    const photos = url.searchParams.get("tab") === "photos";
     if (url.pathname === editorRoot) {
-      return dashboard(pages, id, page, await readPage(db, id), url.searchParams.get("notice"), email);
+      return dashboard(pages, id, page, await readPage(db, id), url.searchParams.get("notice"), email, photos, Boolean(env.PHOTO_BUCKET));
     }
     if (url.pathname === "/editor/preview") {
       const version = parseVersion(url.searchParams.get("version"));
       const state = await readPage(db, id);
-      if (version !== state.draftVersion || state.draftVersion <= state.publishedVersion) return conflict(id);
+      if (version !== state.draftVersion || state.draftVersion <= state.publishedVersion) return conflict(id, photos);
       const target = new URL(page.path, url.origin);
       const asset = await env.ASSETS.fetch(new Request(target));
       if (!asset.ok || !asset.headers.get("Content-Type")?.includes("text/html")) {
         return message("Preview unavailable", "The page could not be loaded. Open the editor to try again.", 503, dashboardPath(id));
       }
       const published = await readPublished(db, id);
-      return renderPage(asset, id, {...published, [id]: state.draft}, {version});
+      return renderPage(asset, id, {...published, [id]: state.draft}, {version, photos});
     }
   }
 
@@ -97,11 +153,15 @@ async function handleEdit(context, url) {
     if (isSave) {
       const draft = formDataToDraft(form, pages[id]);
       if (!draft) return message("Text could not be saved", "Each field needs a value within its length limit.", 422, dashboardPath(id));
+      const state = await readPage(db, id);
+      if (state.draftVersion !== version) return conflict(id);
+      if (state.draft.$photos) draft.$photos = state.draft.$photos;
       if (!await saveDraft(db, id, version, draft)) return conflict(id);
       return redirect(dashboardPath(id) + "&notice=saved");
     }
-    if (!await publishDraft(db, id, version)) return conflict(id);
-    return redirect(dashboardPath(id) + "&notice=published");
+    const photos = form.get("tab") === "photos";
+    if (!await publishDraft(db, id, version)) return conflict(id, photos);
+    return redirect(dashboardPath(id, photos) + "&notice=published");
   }
 
   return message("Page unavailable", "Choose a page from the editor.", 404);
@@ -121,6 +181,16 @@ export async function onRequest(context) {
     } catch (error) {
       console.error("Biotin Feeds editor request failed", error?.name);
       return message("Editor temporarily unavailable", "Try again in a moment.", 503);
+    }
+  }
+
+  const image = url.pathname.match(photoRoute);
+  if (image) {
+    try {
+      return await servePhoto(context, image, false);
+    } catch (error) {
+      console.error("Biotin Feeds could not serve a photo", error?.name);
+      return new Response(null, {status: 503, headers: {"Cache-Control": "no-store"}});
     }
   }
 

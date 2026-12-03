@@ -112,6 +112,45 @@
 }
 .editor-field textarea { resize: vertical; }
 .editor-message { margin-inline: auto; max-width: 48rem; padding: 2rem 1rem; }
+.editor-layout nav.editor-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+  padding: 0.35rem;
+  width: fit-content;
+}
+.editor-photo-section { margin-block: 1.75rem; }
+.editor-photo-section h2 { font-size: 1.25rem; }
+.editor-photo-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+.editor-photo-card {
+  background: var(--editor-card);
+  border: 1px solid var(--editor-line);
+  border-radius: 0.75rem;
+  min-width: 0;
+  padding: 0.9rem;
+}
+.editor-photo-thumb {
+  aspect-ratio: 16 / 9;
+  background: #f6f2f4;
+  border-radius: 0.45rem;
+  display: block;
+  height: auto;
+  object-fit: contain;
+  width: 100%;
+}
+.editor-photo-card h3 { font-size: 1rem; margin: 0.65rem 0; }
+.editor-photo-form button { margin-top: 0.75rem; }
+.editor-photo-form input[type="file"] { font-size: 0.875rem; }
+.biotin-editor button.editor-remove-photo {
+  background: #fff;
+  border-color: var(--editor-line);
+  color: var(--editor-accent);
+  font-size: 0.875rem;
+}
 .biotin-draft-toolbar {
   align-items: center;
   background: #fff4dc;

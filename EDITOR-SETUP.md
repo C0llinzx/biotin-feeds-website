@@ -26,3 +26,11 @@ The Pages Function verifies the Access signature, application audience, and edit
 5. Configure an Access application covering /editor and /editor/* on biotinfeeds.com, and set production environment values and the production D1 binding. Apply the migration to the production database and deploy the reviewed change to the production branch.
 
 To add the client later, add their email to both the production Access policy and EDITOR_EMAILS, then redeploy the Pages project so its environment value takes effect. Keep both lists at a maximum of two accounts.
+
+## Image storage
+
+Create a private R2 Standard bucket for the review environment and bind it in the Pages project's Preview settings as PHOTO_BUCKET. Leave public bucket access disabled. Use a separate private bucket for production.
+
+In the Photos tab, upload one JPG, PNG or WebP up to 5 MB at a time. New and replacement gallery photos include a caption and a description for screen readers. Saving a photo change updates the page's existing draft. Open its preview and publish when ready. Photos for a product also appear in the home page catalogue and feed finder.
+
+Verify that uploads appear in the private preview and stay hidden from the public review site until published. Try adding, replacing and removing a gallery photo. Replace one product photo and check the product page and catalogue. The editor keeps replaced uploads in private storage. Removing a gallery photo from a page takes effect when the draft is published.

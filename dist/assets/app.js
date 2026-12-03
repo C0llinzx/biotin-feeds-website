@@ -12,7 +12,7 @@ const products = [
   {id:'chick-40',name:'Chick 40% Concentrate',filter:'concentrate',category:'Chicks & pullets',type:'Concentrate',bestFor:'Chick-feed formulation',benefit:'Concentrated nutrients for the brooding stage.',points:['Supports smooth brooding','Supports healthy chick development']},
   {id:'broiler-50',name:'Broiler 50% Concentrate',filter:'concentrate',category:'Broilers',type:'Concentrate',bestFor:'Broiler-feed formulation',benefit:'Concentrated support for broiler frame and weight development.',points:['Supports frame development','Formulated for efficient conversion']},
   {id:'ruminant',name:'Ruminant Concentrate',filter:'ruminant',category:'Cattle / ruminants',type:'Concentrate',bestFor:'Cattle and other ruminants',benefit:'Balanced nutrition for healthy growth and animal condition.',points:['Supports healthy growth','Supports animal condition and meat quality']}
-].map(product => ({...product, ...biotinContent.products?.[product.id], image:`assets/products/${product.id}-cutout.webp`}));
+].map(product => ({...product, image:`assets/products/${product.id}-cutout.webp`, ...biotinContent.products?.[product.id]}));
 
 const categoryConfig = {
   layers:{label:'Layers',title:'Feed for enduring production',animal:'assets/animals-layers-v3.webp',alt:'Healthy laying hen with eggs',ids:['layer-mash','prelay-mash','layer-40']},
@@ -79,7 +79,7 @@ const backToTop=document.getElementById('backToTop');function updateFloatingCont
 
 const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');observer.unobserve(e.target)}}),{threshold:.12});document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
 
-const galleryPhotos=[
+const galleryPhotos=biotinContent.gallery ?? [
   {src:'assets/hero/facility-exterior-cursive-v3.webp',category:'Facility',title:'Our Kaduna facility',description:'A real view of the Biotin Feeds operation at BR 4, Nnamdi Azikiwe Expressway, Ungwan Muazu, Kaduna.',alt:'Exterior of the Biotin Feeds facility in Kaduna'},
   {src:'assets/gallery/bagging-production.webp',category:'Production',title:'Layer Mash in production',description:'Our team sealing finished Layer Mash bags during the production process.',alt:'Biotin Feeds workers sealing Layer Mash bags during production'},
   {src:'assets/gallery/ingredient-measurement.webp',category:'Preparation',title:'Careful ingredient measurement',description:'Feed ingredients are measured carefully as part of day-to-day preparation.',alt:'Worker carefully measuring feed ingredients on a digital scale'},
@@ -107,8 +107,8 @@ function updateGalleryToggle(){galleryToggle.innerHTML=`<span aria-hidden="true"
 function stopGalleryAutoplay(){clearInterval(galleryTimer);galleryTimer=0}
 function startGalleryAutoplay(){stopGalleryAutoplay();if(galleryPlaying&&galleryDialog.open&&!document.hidden)galleryTimer=setInterval(()=>showGalleryPhoto(galleryIndex+1),galleryInteracted?6500:3600);updateGalleryToggle()}
 function selectGalleryPhoto(index){galleryInteracted=true;showGalleryPhoto(index);startGalleryAutoplay()}
-function openGalleryAt(index=0){galleryInteracted=false;showGalleryPhoto(index);galleryDialog.showModal();galleryPlaying=!reducedMotion;startGalleryAutoplay()}
-document.querySelectorAll('.gallery-item').forEach(item=>item.addEventListener('click',()=>openGalleryAt(Number(item.dataset.galleryIndex))));document.getElementById('openFullGallery').addEventListener('click',()=>openGalleryAt(0));
+function openGalleryAt(index=0){if(!galleryPhotos.length)return;galleryInteracted=false;showGalleryPhoto(index);galleryDialog.showModal();galleryPlaying=!reducedMotion;startGalleryAutoplay()}
+document.querySelectorAll('.gallery-item').forEach(item=>item.addEventListener('click',()=>openGalleryAt(Number(item.dataset.galleryIndex))));document.getElementById('openFullGallery')?.addEventListener('click',()=>openGalleryAt(0));
 galleryToggle.addEventListener('click',()=>{galleryInteracted=true;galleryPlaying=!galleryPlaying;startGalleryAutoplay()});
 galleryDialog.querySelector('.gallery-close').addEventListener('click',()=>galleryDialog.close());galleryDialog.querySelector('.gallery-prev').addEventListener('click',()=>selectGalleryPhoto(galleryIndex-1));galleryDialog.querySelector('.gallery-next').addEventListener('click',()=>selectGalleryPhoto(galleryIndex+1));
 galleryDialog.addEventListener('click',event=>{if(event.target===galleryDialog)galleryDialog.close()});galleryDialog.addEventListener('keydown',event=>{if(event.key==='ArrowLeft')selectGalleryPhoto(galleryIndex-1);if(event.key==='ArrowRight')selectGalleryPhoto(galleryIndex+1)});

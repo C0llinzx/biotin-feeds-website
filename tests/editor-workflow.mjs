@@ -43,6 +43,15 @@ const env = {CONTENT_DB, ACCESS_TEAM_DOMAIN: domain, ACCESS_AUD: audience,
   EDITOR_EMAILS: "first@example.com,second@example.com",
   ASSETS: {fetch: asset},
 };
+const objects = new Map();
+env.PHOTO_BUCKET = {
+  put: async (key, body, {httpMetadata}) => {
+    objects.set(key, {body, httpMetadata, size: body.byteLength});
+  },
+  get: async key => objects.get(key) ?? null,
+  head: async key => objects.get(key) ?? null,
+  delete: async key => { objects.delete(key); },
+};
 
 async function sign(email, claims = {}) {
   const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -77,14 +86,16 @@ function effect(selector, method) {
 }
 
 async function request(path, options = {}) {
+  const form = options.photoForm ?? (options.body ? new URLSearchParams(options.body) : undefined);
   const req = new Request(base + path, {
-    method: options.body ? "POST" : "GET",
+    method: options.method ?? (form ? "POST" : "GET"),
     headers: {
+      ...options.headers,
       ...(options.token ? {"Cf-Access-Jwt-Assertion": options.token} : {}),
       ...(options.cookie ? {Cookie: "other=1; CF_Authorization=" + options.cookie + "; last=2"} : {}),
-      ...(options.body ? {Origin: options.origin ?? base} : {}),
+      ...(form ? {Origin: options.origin ?? base} : {}),
     },
-    body: options.body ? new URLSearchParams(options.body) : undefined,
+    body: form,
   });
   return onRequest({request: req, env, next: candidate => asset(candidate ?? req)});
 }
@@ -146,6 +157,71 @@ assert.equal((published.match(/<\/script>/g) || []).length, 1);
 assert.match(published, /Latest headline \\u003c\/script>/);
 assert.match(published, /Fresh description/);
 
+const testPng = new File(
+  [Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+rU9sAAAAASUVORK5CYII=", "base64")],
+  "test.png",
+  {type: "image/png"},
+);
+function photoForm(page, version, action, entry, file, caption = "Review photo") {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({page, version, action, entry, caption, alt: "A review image", description: "Gallery description"})) {
+    form.set(key, value);
+  }
+  if (file) form.set("photo", file);
+  return form;
+}
+
+const photoTab = await request("/editor/?page=home&tab=photos", {token});
+assert.equal(photoTab.status, 200);
+assert.match(await photoTab.text(), /Add a gallery photo/);
+const invalidFile = new File(["<svg><script>x</script></svg>"], "fake.png", {type:"image/png"});
+assert.equal((await request("/editor/images", {token, photoForm: photoForm("home", 0, "add", "", invalidFile)})).status, 422);
+assert.equal(objects.size, 0);
+const addition = photoForm("home", 0, "add", "", testPng, "Review <caption>");
+assert.equal((await request("/editor/images", {token, photoForm: addition, origin:"https://other.example.com"})).status, 400);
+assert.equal((await request("/editor/images", {token, photoForm: addition})).status, 303);
+assert.equal((await request("/editor/images", {token, photoForm: addition})).status, 409);
+const galleryKey = [...objects.keys()][0];
+assert.equal((await request("/media/" + galleryKey)).status, 404);
+assert.equal((await request("/editor/media/" + galleryKey)).status, 403);
+const privatePhoto = await request("/editor/media/" + galleryKey, {token});
+assert.equal(privatePhoto.status, 200);
+assert.equal(privatePhoto.headers.get("Content-Type"), "image/png");
+assert.match(privatePhoto.headers.get("Cache-Control"), /no-store/);
+
+assert.equal((await request("/editor/preview?page=home&version=1&tab=photos", {token})).status, 200);
+const draftGallery = effect(".gallery-grid", "setInnerContent")[0];
+assert.match(draftGallery, /Review &lt;caption&gt;/);
+assert.ok(draftGallery.includes("/editor/media/" + galleryKey));
+assert.equal((await request("/editor/publish", {token, body:{page:"home", version:"1", tab:"photos"}})).status, 303);
+const livePhoto = await request("/media/" + galleryKey);
+assert.equal(livePhoto.status, 200);
+assert.equal((await request("/media/" + galleryKey, {headers:{"If-None-Match":livePhoto.headers.get("ETag")}})).status, 304);
+assert.equal((await request("/media/" + galleryKey, {method:"HEAD"})).status, 200);
+const galleryId = galleryKey.split("/")[1];
+assert.equal((await request("/editor/images", {token, photoForm: photoForm("home", 1, "replace-gallery", galleryId, testPng)})).status, 303);
+const replacementKey = [...objects.keys()].at(-1);
+assert.equal((await request("/media/" + galleryKey)).status, 200);
+assert.equal((await request("/media/" + replacementKey)).status, 404);
+assert.equal((await request("/editor/publish", {token, body:{page:"home", version:"2"}})).status, 303);
+assert.equal((await request("/media/" + galleryKey)).status, 404);
+assert.equal((await request("/media/" + replacementKey)).status, 200);
+assert.equal((await request("/editor/images", {token, photoForm:photoForm("home", 2, "remove", galleryId)})).status, 303);
+assert.equal((await request("/editor/publish", {token, body:{page:"home",version:"3"}})).status, 303);
+assert.equal((await request("/media/" + replacementKey)).status, 404);
+assert.ok(objects.has(replacementKey));
+
+assert.equal((await request("/editor/images", {token, photoForm:photoForm(page, 2, "replace", "product", testPng)})).status, 303);
+const productKey = [...objects.keys()].at(-1);
+body.version = "3";
+assert.equal((await request("/editor/save", {token, body})).status, 303);
+assert.equal((await request("/editor/preview?page=layer-mash&version=4&tab=photos", {token})).status, 200);
+assert.ok(effect(".product-hero figure img", "setAttribute").includes("/editor/media/" + productKey));
+assert.equal((await request("/editor/publish", {token, body:{page,version:"4"}})).status, 303);
+await request("/");
+assert.ok(effect("head", "append")[0].includes("/media/" + productKey));
+assert.equal((await request("/media/" + productKey)).status, 200);
+
 for (const [id, pageInfo] of Object.entries(pages)) {
   const markup = readFileSync("dist" + pageInfo.path + "index.html", "utf8");
   const ids = new Set(pageInfo.fields.map(field => field.id));
@@ -158,4 +234,4 @@ for (const [id, pageInfo] of Object.entries(pages)) {
   }
 }
 
-console.log("Verified authorization, exact draft versions, separate public content, publishing, and field mappings.");
+console.log("Verified authorization, draft and published text, gallery changes, protected image files, and product photo synchronization.");

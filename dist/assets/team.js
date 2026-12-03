@@ -8,7 +8,7 @@ const teamMembers=[
   {name:'Kabir Ishola (RAS)',role:'Head of R&D',image:'assets/team/kabir-ishola.webp'},
   {name:'Arafat Idris',role:'Head of Sales',image:'assets/team/arafat-idris.webp'},
   {name:'Zubair Asipita',role:'Head of Logistics',image:'assets/team/zubair-asipita.webp'}
-];
+].map(member => ({...member, image: biotinContent.portraits?.[member.image] ?? member.image}));
 
 const teamDirectory=document.getElementById('teamDirectory');
 const teamCards=document.getElementById('teamCards');
