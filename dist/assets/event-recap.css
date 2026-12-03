@@ -95,7 +95,12 @@
 }
 
 .event-presentation { grid-column: span 7; background: #eee1f1; }
-.event-booth { grid-column: span 5; background: #fffaf4; }
+.event-booth {
+  align-content: stretch;
+  background: #fffaf4;
+  grid-column: span 5;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
 
 .event-presentation img,
 .event-booth img {
@@ -106,7 +111,11 @@
 }
 
 .event-presentation img { object-position: 53% 64%; }
-.event-booth img { object-position: 50% 55%; }
+.event-booth img {
+  block-size: 100%;
+  min-block-size: 0;
+  object-position: 50% 55%;
+}
 
 .event-tile-copy {
   display: grid;
@@ -143,6 +152,8 @@
   .event-presentation,
   .event-booth { grid-column: auto; }
   .event-team { aspect-ratio: 4 / 3; min-block-size: 0; }
+  .event-booth { grid-template-rows: auto auto; }
+  .event-booth img { block-size: auto; }
   .event-presentation img,
   .event-booth img { aspect-ratio: 16 / 9; }
 }
