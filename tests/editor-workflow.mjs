@@ -26,8 +26,9 @@ const jwk = await crypto.subtle.exportKey("jwk", publicKey);
 jwk.kid = "test-signing-key";
 const domain = "https://biotin-test.cloudflareaccess.com";
 const audience = "a".repeat(64);
-globalThis.fetch = async url => {
+globalThis.fetch = async (url, options) => {
   assert.equal(url, domain + "/cdn-cgi/access/certs");
+  assert.equal(options.redirect, "manual");
   return Response.json({keys: [jwk]});
 };
 const base = "https://biotinfeeds.com";
