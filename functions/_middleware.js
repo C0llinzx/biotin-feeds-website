@@ -137,17 +137,20 @@ async function handleEdit(context, url) {
     if (url.pathname === editorRoot) {
       return dashboard(pages, id, page, await readPage(db, id), url.searchParams.get("notice"), email, photos, Boolean(env.PHOTO_BUCKET), section);
     }
-    if (url.pathname === "/editor/preview") {
+    const mini = url.pathname === "/editor/mini-preview";
+    if (mini || url.pathname === "/editor/preview") {
       const version = parseVersion(url.searchParams.get("version"));
       const state = await readPage(db, id);
-      if (version !== state.draftVersion || state.draftVersion <= state.publishedVersion) return conflict(id, photos, section);
+      const hasDraft = state.draftVersion > state.publishedVersion;
+      if (!mini && (version !== state.draftVersion || !hasDraft)) return conflict(id, photos, section);
       const target = new URL(page.path, url.origin);
       const asset = await env.ASSETS.fetch(new Request(target));
       if (!asset.ok || !asset.headers.get("Content-Type")?.includes("text/html")) {
         return message("Preview unavailable", "The page could not be loaded. Open the editor to try again.", 503, dashboardPath(id, photos, section));
       }
       const published = await readPublished(db, id);
-      return renderPage(asset, id, {...published, [id]: state.draft}, {version, photos, section});
+      const current = hasDraft ? state.draft : state.published;
+      return renderPage(asset, id, {...published, [id]: current}, {version, photos, section, mini});
     }
   }
 

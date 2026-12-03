@@ -79,8 +79,12 @@ globalThis.HTMLRewriter = class {
 
 function effect(selector, method) {
   const values = [];
+  const element = Object.fromEntries(["append", "prepend", "remove", "setAttribute", "setInnerContent"]
+    .map(name => [name, (...parameters) => {
+      if (name === method) values.push(...parameters);
+    }]));
   for (const handlers of rewriterSelectors.get(selector) ?? []) {
-    handlers.element({[method]: (...parameters) => values.push(...parameters)});
+    handlers.element(element);
   }
   return values;
 }
@@ -101,6 +105,7 @@ async function request(path, options = {}) {
 }
 
 assert.equal((await request("/editor/")).status, 403);
+assert.equal((await request("/editor/mini-preview?page=home")).status, 403);
 assert.equal((await request("/editor/", {token: await sign("outsider@example.com")})).status, 403);
 assert.equal((await request("/editor/", {token: await sign("first@example.com", {aud: ["wrong"]})})).status, 403);
 assert.equal((await request("/editor/", {token: await sign("first@example.com", {exp: 123})})).status, 403);
@@ -119,6 +124,14 @@ assert.match(dashboardMarkup, /Save draft/);
 assert.match(dashboardMarkup, /aria-haspopup="dialog" hidden>Play tutorial/);
 assert.equal((dashboardMarkup.match(/data-tutorial-step=/g) ?? []).length, 4);
 assert.match(dashboardMarkup, /<script src="\/assets\/biotin-tutorial\.js" defer>/);
+assert.match(dashboardMarkup, /<iframe title="Layer Mash mini preview"[^>]*src="\/editor\/mini-preview\?page=layer-mash"/);
+
+const publishedMini = await request("/editor/mini-preview?page=layer-mash", {token});
+assert.equal(publishedMini.status, 200);
+assert.equal(publishedMini.headers.get("X-Frame-Options"), "SAMEORIGIN");
+assert.match(publishedMini.headers.get("Content-Security-Policy"), /frame-ancestors 'self'/);
+assert.match(publishedMini.headers.get("Cache-Control"), /private, no-store/);
+assert.deepEqual(effect("body", "prepend"), []);
 
 const page = "layer-mash";
 const body = Object.fromEntries(pages[page].fields.map(field => [field.id, field.value]));
@@ -220,6 +233,8 @@ assert.match(eventTextView, /<h1>Kano Event<\/h1>/);
 assert.match(eventTextView, /<input type="hidden" name="top-2" value=/);
 assert.match(eventTextView, /<legend>Kano 2026 event<\/legend>/);
 assert.doesNotMatch(eventTextView, /<legend>Welcome<\/legend>/);
+assert.match(eventTextView, /src="\/editor\/mini-preview\?page=home#events"/);
+assert.match(eventTextView, /data-preview-anchor="events"/);
 const eventEditor = await request("/editor/?page=home&tab=photos&section=event", {token});
 const eventPhotoView = await eventEditor.text();
 assert.match(eventPhotoView, /Event photos[\s\S]*Feed display/);
@@ -236,7 +251,16 @@ Object.assign(eventText, {page:"home", version:"4", section:"event", panel:"sect
 const eventTextSave = await request("/editor/save", {token,body:eventText});
 assert.equal(eventTextSave.status, 303);
 assert.equal(eventTextSave.headers.get("Location"), "/editor/?page=home&section=event&notice=saved#section-kano-2026-event");
-assert.equal((await request("/editor/preview?page=home&version=5&section=event", {token})).status, 200);
+const savedMini = await request("/editor/mini-preview?page=home", {token});
+assert.equal(savedMini.status, 200);
+assert.equal(savedMini.headers.get("X-Frame-Options"), "SAMEORIGIN");
+assert.ok(effect("#events img.event-feed-display-photo", "setAttribute").includes("/editor/media/" + eventKey));
+assert.deepEqual(effect('[data-content-field="event-statistic"]', "setInnerContent"), [eventText["event-statistic"]]);
+assert.deepEqual(effect("body", "prepend"), []);
+
+const fullEventPreview = await request("/editor/preview?page=home&version=5&section=event", {token});
+assert.equal(fullEventPreview.status, 200);
+assert.equal(fullEventPreview.headers.get("X-Frame-Options"), "DENY");
 assert.match(effect("body", "prepend")[0], /page=home&amp;section=event/);
 assert.ok(effect("#events img.event-feed-display-photo", "setAttribute").includes("/editor/media/" + eventKey));
 assert.deepEqual(effect('[data-content-field="event-statistic"]', "setInnerContent"), [eventText["event-statistic"]]);

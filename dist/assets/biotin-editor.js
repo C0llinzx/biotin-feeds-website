@@ -4,6 +4,8 @@ const draftForm = document.getElementById("editor-form");
 const currentPanel = draftForm?.elements.namedItem("panel");
 const previewLink = document.getElementById("preview-link");
 const statusMessage = document.getElementById("editor-status");
+const miniPreview = document.getElementById("editor-mini-preview");
+const miniFrame = miniPreview?.querySelector("iframe");
 const changedFields = new Set();
 
 function showPanel(id) {
@@ -15,6 +17,11 @@ function showPanel(id) {
     else link.removeAttribute("aria-current");
   }
   if (currentPanel) currentPanel.value = selected.id;
+  if (miniFrame) {
+    const target = new URL(miniFrame.dataset.previewUrl, location.origin);
+    target.hash = selected.dataset.previewAnchor;
+    if (miniFrame.src !== target.href) miniFrame.src = target.href;
+  }
   return selected;
 }
 
@@ -30,6 +37,30 @@ for (const link of sectionLinks) {
     selected.focus({preventScroll: true});
     selected.scrollIntoView({block: "nearest"});
   });
+}
+
+if (miniPreview && typeof miniPreview.showModal === "function") {
+  const showMini = document.querySelector(".editor-mini-open");
+  const miniError = miniPreview.querySelector("[data-mini-error]");
+  const compactLayout = matchMedia("(max-width: 73rem)");
+
+  function updatePreviewLayout() {
+    showMini.hidden = !compactLayout.matches;
+    if (compactLayout.matches) {
+      if (miniPreview.open && !miniPreview.matches(":modal")) miniPreview.close();
+    } else {
+      if (miniPreview.matches(":modal")) miniPreview.close();
+      miniPreview.setAttribute("open", "");
+    }
+  }
+
+  showMini.addEventListener("click", () => miniPreview.showModal());
+  miniFrame.addEventListener("load", () => {
+    const ready = miniFrame.contentDocument?.querySelector('meta[name="biotin-mini-preview"]');
+    miniError.hidden = Boolean(ready);
+  });
+  compactLayout.addEventListener("change", updatePreviewLayout);
+  updatePreviewLayout();
 }
 
 const search = document.getElementById("editor-product-search");
