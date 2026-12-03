@@ -1,178 +1,401 @@
 .biotin-editor {
-  --editor-ink: #211526;
-  --editor-muted: #5d5260;
-  --editor-line: #ded5dd;
-  --editor-card: #fff;
-  --editor-accent: #492448;
+  --editor-ink: #241c27;
+  --editor-muted: #605566;
+  --editor-line: #ded7e0;
+  --editor-surface: #fff;
+  --editor-canvas: #f7f5f7;
+  --editor-accent: #5c306b;
+  --editor-accent-hover: #482452;
+  --editor-tint: #f1e8f3;
+  --editor-sidebar: #221728;
   margin: 0;
-  background: #f6f2f4;
+  background: var(--editor-canvas);
   color: var(--editor-ink);
-  font-family: Inter, system-ui, sans-serif;
-  line-height: 1.5;
+  font: 0.9375rem/1.5 Inter, system-ui, sans-serif;
 }
-.biotin-editor * { box-sizing: border-box; }
-.biotin-editor a { color: var(--editor-accent); }
-.biotin-editor :focus-visible,
-.biotin-draft-toolbar :focus-visible {
-  outline: 3px solid #b86945;
+
+.biotin-editor *, .biotin-draft-toolbar * { box-sizing: border-box; }
+.biotin-editor [hidden] { display: none !important; }
+.biotin-editor a { color: var(--editor-accent); text-underline-offset: 0.2em; }
+.biotin-editor ::selection { background: #e2c8e8; color: var(--editor-ink); }
+.biotin-editor :focus-visible, .biotin-draft-toolbar :focus-visible {
+  outline: 2px solid #8f50a3;
   outline-offset: 3px;
 }
-.editor-brand {
-  align-items: center;
-  background: #211526;
-  color: #fff;
-  display: flex;
-  font-weight: 700;
-  gap: 0.75rem;
-  padding: 1rem max(1rem, calc((100% - 76rem) / 2));
+
+.editor-skip {
+  background: var(--editor-surface);
+  border-radius: 0.5rem;
+  inset: 0.6rem auto auto 0.6rem;
+  padding: 0.6rem 0.8rem;
+  position: fixed;
+  transform: translateY(-150%);
+  z-index: 5;
 }
+.editor-skip:focus { transform: none; }
+
 .editor-layout {
   display: grid;
-  gap: clamp(1rem, 3vw, 2.75rem);
-  grid-template-columns: minmax(11rem, 15rem) minmax(0, 1fr);
-  margin-inline: auto;
-  max-width: 78rem;
-  padding: 2rem 1rem 4rem;
+  grid-template-columns: minmax(12.5rem, 15rem) minmax(0, 1fr);
+  min-height: 100dvh;
 }
-.editor-layout nav {
+.editor-sidebar {
   align-self: start;
-  border-radius: 0.75rem;
-  background: var(--editor-card);
-  border: 1px solid var(--editor-line);
-  padding: 0.75rem;
+  background: var(--editor-sidebar);
+  color: #f9f5fa;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  min-height: 100dvh;
+  padding: 1.5rem 1rem 1.25rem;
+  position: sticky;
+  top: 0;
 }
-.editor-layout nav h2 { font-size: 0.95rem; margin: 0.3rem 0.5rem 0.5rem; }
-.editor-layout nav a {
-  border-radius: 0.375rem;
-  display: block;
-  font-size: 0.9rem;
-  padding: 0.5rem;
+.biotin-editor .editor-brand {
+  align-items: center;
+  color: inherit;
+  display: flex;
+  font-size: 1rem;
+  font-weight: 700;
+  gap: 0.65rem;
+  line-height: 1.2;
+  padding: 0.25rem 0.4rem;
   text-decoration: none;
 }
-.editor-layout nav a:hover, .editor-layout nav a[aria-current] {
-  background: #f0e6ef;
-  color: var(--editor-ink);
+.editor-brand img {
+  background: #fff;
+  border-radius: 0.5rem;
+  height: 2.2rem;
+  object-fit: contain;
+  padding: 0.28rem;
+  width: 2.2rem;
 }
-.editor-layout nav a[aria-current] { font-weight: 700; }
-.editor-heading {
-  align-items: flex-start;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  justify-content: space-between;
-  padding-bottom: 1rem;
+.editor-brand small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 450;
+  margin-top: 0.3rem;
 }
-.editor-heading h1, .editor-message h1 { font-size: clamp(1.6rem, 4vw, 2.4rem); margin: 0; }
-.editor-heading p, .editor-account { color: var(--editor-muted); margin: 0; }
-.editor-account { align-self: center; font-size: 0.875rem; overflow-wrap: anywhere; }
-.editor-actions {
+.editor-sidebar .editor-brand small,
+.editor-account { color: #d2c2d6; }
+.editor-collections { display: grid; gap: 0.25rem; }
+.biotin-editor .editor-collections a {
+  border: 1px solid transparent;
+  border-radius: 0.5rem;
+  color: #e8deeb;
+  font-weight: 550;
+  padding: 0.62rem 0.7rem;
+  text-decoration: none;
+}
+.biotin-editor .editor-collections a:hover { background: #35233b; }
+.biotin-editor .editor-collections a[aria-current] {
+  background: #493051;
+  border-color: #6a4973;
+  color: #fff;
+}
+.editor-account {
+  border-top: 1px solid #59445f;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  margin-top: auto;
+  overflow-wrap: anywhere;
+  padding: 0.85rem 0.4rem 0;
+}
+.biotin-editor .editor-account a { color: #f4e9f5; width: fit-content; }
+
+.editor-main { min-width: 0; }
+.editor-toolbar {
   align-items: center;
-  background: #f6f2f4;
+  background: var(--editor-surface);
   border-bottom: 1px solid var(--editor-line);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  padding-block: 0.75rem;
+  gap: 0.75rem 1.1rem;
+  justify-content: space-between;
+  min-height: 4.7rem;
+  padding: 0.8rem clamp(1rem, 2.4vw, 2.25rem);
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 2;
 }
-.biotin-editor button, .biotin-editor .editor-action, .biotin-draft-toolbar button {
-  border-radius: 0.375rem;
+.editor-toolbar-title, .editor-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+}
+.editor-toolbar h1, .editor-message h1 {
+  font-size: 1.65rem;
+  letter-spacing: -0.034em;
+  line-height: 1.15;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.editor-status {
+  background: #eaf2ea;
+  border-radius: 1rem;
+  color: #2f5737;
+  font-size: 0.75rem;
+  font-weight: 650;
+  padding: 0.24rem 0.55rem;
+}
+.editor-status[data-state="draft"] { background: var(--editor-tint); color: var(--editor-accent); }
+.editor-status[data-state="unsaved"] { background: #faedd6; color: #65461b; }
+.biotin-editor .editor-button,
+.biotin-editor button,
+.biotin-draft-toolbar button {
+  align-items: center;
+  background: var(--editor-surface, #fff);
+  border: 1px solid var(--editor-line, #ded7e0);
+  border-radius: 0.45rem;
+  color: var(--editor-accent, #5c306b);
   cursor: pointer;
+  display: inline-flex;
   font: inherit;
-  font-weight: 700;
-  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  justify-content: center;
+  line-height: 1.25;
+  min-height: 2.55rem;
+  padding: 0.45rem 0.75rem;
   text-decoration: none;
 }
-.biotin-editor button { background: var(--editor-accent); border: 1px solid var(--editor-accent); color: #fff; }
-.biotin-editor .editor-action { background: #fff; border: 1px solid var(--editor-line); }
-.biotin-editor .editor-action[aria-disabled="true"] { opacity: 0.65; cursor: default; }
-#editor-status { color: var(--editor-muted); font-size: 0.875rem; }
-.biotin-editor fieldset {
-  background: var(--editor-card);
-  border: 1px solid var(--editor-line);
-  border-radius: 0.75rem;
-  margin: 1.35rem 0 0;
-  min-width: 0;
-  padding: 0.75rem clamp(0.8rem, 2vw, 1.5rem) 1.25rem;
+.biotin-editor .editor-button:hover,
+.biotin-editor button:hover { background: var(--editor-tint); }
+.biotin-editor .editor-button-quiet { border-color: transparent; }
+.biotin-editor .editor-button-primary,
+.biotin-editor .editor-photo-form button[type="submit"]:not(.editor-remove-photo),
+.biotin-draft-toolbar button {
+  background: var(--editor-accent, #5c306b);
+  border-color: var(--editor-accent, #5c306b);
+  color: #fff;
 }
-.biotin-editor legend { font-weight: 700; padding-inline: 0.4rem; }
-.editor-field + .editor-field { margin-top: 0.9rem; }
-.editor-field label { display: block; font-size: 0.9rem; font-weight: 650; margin-bottom: 0.25rem; }
-.editor-field input, .editor-field textarea {
-  background: #fff;
-  border: 1px solid #b8a9b8;
-  border-radius: 0.4rem;
-  color: inherit;
-  display: block;
-  font: inherit;
-  padding: 0.5rem 0.65rem;
-  width: 100%;
+.biotin-editor .editor-button-primary:hover,
+.biotin-editor .editor-photo-form button[type="submit"]:not(.editor-remove-photo):hover,
+.biotin-draft-toolbar button:hover {
+  background: var(--editor-accent-hover, #482452);
 }
-.editor-field textarea { resize: vertical; }
-.editor-message { margin-inline: auto; max-width: 48rem; padding: 2rem 1rem; }
-.editor-layout nav.editor-tabs {
-  display: flex;
-  gap: 0.35rem;
-  margin-bottom: 0.5rem;
-  padding: 0.35rem;
-  width: fit-content;
+.biotin-editor .editor-button[aria-disabled="true"] {
+  background: var(--editor-canvas);
+  color: var(--editor-muted);
+  cursor: default;
 }
-.editor-photo-section { margin-block: 1.75rem; }
-.editor-photo-section h2 { font-size: 1.25rem; }
-.editor-photo-grid {
+
+.editor-workspace {
+  display: grid;
+  gap: clamp(1rem, 2.1vw, 2rem);
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline: auto;
+  max-width: 94rem;
+  padding: clamp(1rem, 2.4vw, 2.25rem);
+}
+.editor-workspace:has(> .editor-index) {
+  grid-template-columns: minmax(10.5rem, 13.5rem) minmax(0, 1fr);
+}
+.editor-index {
+  align-self: start;
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  max-height: calc(100dvh - 7rem);
+  overflow: auto;
+  position: sticky;
+  scrollbar-width: thin;
+  top: 6rem;
 }
-.editor-photo-card {
-  background: var(--editor-card);
+.editor-index h2 {
+  font-size: 0.9rem;
+  font-weight: 750;
+  margin: 0 0 0.5rem;
+}
+.editor-index nav { display: grid; gap: 0.1rem; }
+.biotin-editor .editor-index nav a {
+  border-radius: 0.4rem;
+  color: var(--editor-muted);
+  font-size: 0.875rem;
+  line-height: 1.35;
+  padding: 0.49rem 0.55rem;
+  text-decoration: none;
+}
+.biotin-editor .editor-index nav a:hover { background: #eee8ef; color: var(--editor-ink); }
+.biotin-editor .editor-index nav a[aria-current] {
+  background: var(--editor-tint);
+  color: var(--editor-accent);
+  font-weight: 700;
+}
+.editor-product-search { margin-bottom: 0.5rem; }
+.editor-product-search label {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+.editor-search-empty { color: var(--editor-muted); font-size: 0.85rem; margin: 0.7rem 0 0; }
+.editor-content { min-width: 0; }
+.editor-tabs {
+  border-bottom: 1px solid var(--editor-line);
+  display: flex;
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+.biotin-editor .editor-tabs a {
+  border-bottom: 2px solid transparent;
+  color: var(--editor-muted);
+  font-weight: 600;
+  padding: 0.3rem 0.35rem 0.65rem;
+  text-decoration: none;
+}
+.biotin-editor .editor-tabs a:hover { color: var(--editor-accent); }
+.biotin-editor .editor-tabs a[aria-current] {
+  border-color: var(--editor-accent);
+  color: var(--editor-accent);
+}
+.editor-panel { scroll-margin-top: 5.9rem; }
+.editor-panel + .editor-panel { margin-block-start: 1.25rem; }
+.editor-panel[hidden] + .editor-panel { margin-block-start: 0; }
+.editor-content fieldset {
+  background: var(--editor-surface);
+  border: 1px solid var(--editor-line);
+  border-radius: 0.8rem;
+  margin: 0;
+  min-width: 0;
+  padding: 1rem clamp(0.85rem, 2vw, 1.5rem) 1.4rem;
+}
+.editor-content legend,
+.editor-panel > h2 {
+  color: var(--editor-ink);
+  font-size: 1.15rem;
+  font-weight: 730;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.65rem;
+}
+.editor-content legend { padding-inline: 0.25rem; }
+.editor-field + .editor-field { margin-top: 1rem; }
+.editor-field label {
+  color: var(--editor-ink);
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 650;
+  margin-bottom: 0.3rem;
+}
+.editor-field input, .editor-field textarea, .editor-product-search input {
+  background: #fff;
+  border: 1px solid #bfb3c3;
+  border-radius: 0.45rem;
+  caret-color: var(--editor-accent);
+  color: var(--editor-ink);
+  display: block;
+  font: inherit;
+  min-width: 0;
+  padding: 0.58rem 0.65rem;
+  width: 100%;
+}
+.editor-field textarea { min-height: 5.5rem; resize: vertical; }
+.editor-product-search input { font-size: 0.875rem; }
+.editor-product-search input::placeholder { color: var(--editor-muted); }
+.editor-note { color: var(--editor-muted); font-size: 0.875rem; margin: 0 0 1.1rem; }
+
+.editor-photo-grid {
+  align-items: start;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+}
+.editor-photo-card, .editor-add-photo {
+  background: var(--editor-surface);
   border: 1px solid var(--editor-line);
   border-radius: 0.75rem;
   min-width: 0;
-  padding: 0.9rem;
+  padding: 0.75rem;
 }
+.editor-add-photo { margin-bottom: 0.85rem; }
 .editor-photo-thumb {
-  aspect-ratio: 16 / 9;
-  background: #f6f2f4;
+  aspect-ratio: 16 / 10;
+  background: var(--editor-canvas);
   border-radius: 0.45rem;
   display: block;
   height: auto;
   object-fit: contain;
   width: 100%;
 }
-.editor-photo-card h3 { font-size: 1rem; margin: 0.65rem 0; }
-.editor-photo-form button { margin-top: 0.75rem; }
-.editor-photo-form input[type="file"] { font-size: 0.875rem; }
-.biotin-editor button.editor-remove-photo {
-  background: #fff;
-  border-color: var(--editor-line);
+.editor-photo-card h3 { font-size: 0.95rem; margin: 0.6rem 0 0.45rem; overflow-wrap: anywhere; }
+.editor-photo-card summary, .editor-add-photo summary {
   color: var(--editor-accent);
+  cursor: pointer;
   font-size: 0.875rem;
+  font-weight: 650;
+  padding: 0.45rem 0;
 }
+.editor-photo-card summary:hover, .editor-add-photo summary:hover { text-decoration: underline; }
+details .editor-photo-form { margin-top: 0.5rem; }
+.editor-photo-form button { margin-top: 0.6rem; }
+.editor-photo-form input[type="file"] { font-size: 0.85rem; }
+.biotin-editor .editor-remove-photo { color: #8b333d; }
+.editor-message { margin-inline: auto; max-width: 42rem; padding: 2rem 1rem; }
+.editor-message main { margin-top: 2rem; }
+
 .biotin-draft-toolbar {
   align-items: center;
-  background: #fff4dc;
-  border: 1px solid #d8b579;
-  border-radius: 0.5rem;
-  box-shadow: 0 0.25rem 1rem #160f1b33;
-  color: #211526;
+  background: #fff;
+  border: 1px solid #d8c8de;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.45rem 1.6rem #21152625;
+  color: #241c27;
   display: flex;
   flex-wrap: wrap;
-  font: 0.875rem/1.35 system-ui, sans-serif;
-  gap: 0.45rem 0.9rem;
+  font: 0.875rem/1.4 system-ui, sans-serif;
+  gap: 0.5rem 0.9rem;
   inset: auto 0.75rem 0.75rem auto;
   max-width: calc(100% - 1.5rem);
-  padding: 0.6rem 0.7rem;
+  padding: 0.65rem 0.75rem;
   position: fixed;
   z-index: 9999;
 }
-.biotin-draft-toolbar a { color: #492448; text-decoration: underline; }
+.biotin-draft-toolbar strong, .biotin-draft-toolbar span { display: block; }
+.biotin-draft-toolbar span { color: #605566; font-size: 0.8rem; }
+.biotin-draft-toolbar a { color: #5c306b; text-decoration: underline; text-underline-offset: 0.2em; }
 .biotin-draft-toolbar form { margin: 0; }
-.biotin-draft-toolbar button { background: #492448; border: 1px solid #492448; color: white; }
-@media (max-width: 42rem) {
-  .editor-layout { grid-template-columns: minmax(0, 1fr); padding-top: 1rem; }
-  .editor-layout nav { max-height: 10rem; overflow: auto; }
-  .editor-actions { gap: 0.45rem 0.75rem; }
+
+@media (max-width: 67rem) {
+  .editor-layout { grid-template-columns: minmax(10.5rem, 12rem) minmax(0, 1fr); }
+  .editor-workspace:has(> .editor-index) { grid-template-columns: minmax(9.5rem, 11.5rem) minmax(0, 1fr); }
+}
+
+@media (max-width: 51rem) {
+  .editor-layout { grid-template-columns: minmax(0, 1fr); }
+  .editor-sidebar {
+    align-items: start;
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    min-height: auto;
+    padding: 0.75rem;
+    position: static;
+  }
+  .editor-collections {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .biotin-editor .editor-collections a { padding: 0.45rem 0.55rem; }
+  .editor-account { border: 0; margin: 0; padding: 0.15rem 0; text-align: end; }
+  .biotin-editor .editor-account a { justify-self: end; }
+  .editor-workspace:has(> .editor-index) { grid-template-columns: minmax(0, 1fr); }
+  .editor-index { gap: 0.75rem; max-height: none; overflow: visible; position: static; }
+  .editor-index nav { display: flex; overflow-x: auto; padding: 0.15rem 0.15rem 0.4rem; scrollbar-width: thin; }
+  .editor-index nav a { flex: none; }
+}
+
+@media (max-width: 34rem) {
+  .editor-toolbar { min-height: auto; padding: 0.65rem 0.75rem; }
+  .editor-toolbar h1 { font-size: 1.35rem; }
+  .editor-toolbar-title, .editor-actions { width: 100%; }
+  .editor-actions { gap: 0.4rem; }
+  .biotin-editor .editor-button, .biotin-editor button { font-size: 0.8rem; padding-inline: 0.55rem; }
+  .editor-panel { scroll-margin-top: 7.5rem; }
+  .editor-field input, .editor-field textarea, .editor-product-search input { font-size: 1rem; }
 }

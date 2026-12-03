@@ -4,7 +4,7 @@ import { pages } from "../lib/editor-pages.js";
 import { photoChange, photoRoute, readPhotoForm, referencesPhoto } from "../lib/editor-photos.js";
 import { renderPage } from "../lib/editor-render.js";
 import { publishDraft, readPage, readPublished, saveDraft } from "../lib/editor-store.js";
-import { dashboard, dashboardPath, message } from "../lib/editor-view.js";
+import { dashboard, dashboardPath, editorSection, message } from "../lib/editor-view.js";
 
 const pagesByPath = new Map(Object.entries(pages).map(([id, page]) => [page.path, id]));
 const editorRoot = "/editor/";
@@ -20,8 +20,13 @@ function redirect(path) {
   return new Response(null, {status: 303, headers});
 }
 
-function conflict(page, photos = false) {
-  return message("This draft has changed", "Open the editor to review the latest saved draft.", 409, dashboardPath(page, photos));
+function conflict(page, photos = false, section = "") {
+  return message("This draft has changed", "Open the editor to review the latest saved draft.", 409, dashboardPath(page, photos, section));
+}
+
+function editorNotice(id, photos, section, notice, panel = "") {
+  const fragment = typeof panel === "string" && /^section-[a-z0-9-]{1,80}$/.test(panel) ? "#" + panel : "";
+  return redirect(dashboardPath(id, photos, section) + "&notice=" + notice + fragment);
 }
 
 function formDataToDraft(form, page) {
@@ -71,19 +76,20 @@ async function saveImage(context, url) {
   if (!Object.hasOwn(pages, id) || version === null) {
     return message("Photo could not be saved", "Open the Photos tab and choose a JPG, PNG or WebP up to 5 MB.", 400);
   }
+  const section = editorSection(id, form.get("section"));
   const state = await readPage(env.CONTENT_DB, id);
-  if (state.draftVersion !== version) return conflict(id, true);
+  if (state.draftVersion !== version) return conflict(id, true, section);
   const change = await photoChange(env.PHOTO_BUCKET, id, state.draft, form);
   if (!change.draft) {
-    return message("Photo could not be saved", "Check the photo format and size, and complete its required fields.", 422, dashboardPath(id, true));
+    return message("Photo could not be saved", "Check the photo format and size, and complete its required fields.", 422, dashboardPath(id, true, section));
   }
   if (!await saveDraft(env.CONTENT_DB, id, version, change.draft)) {
     if (change.asset) {
       await env.PHOTO_BUCKET.delete(id + "/" + change.asset).catch(() => {});
     }
-    return conflict(id, true);
+    return conflict(id, true, section);
   }
-  return redirect(dashboardPath(id, true) + "&notice=saved");
+  return editorNotice(id, true, section, "saved", form.get("panel"));
 }
 
 async function readForm(request, url) {
@@ -127,20 +133,21 @@ async function handleEdit(context, url) {
     if (!Object.hasOwn(pages, id)) return message("Page unavailable", "Choose a page from the editor.", 404);
     const page = pages[id];
     const photos = url.searchParams.get("tab") === "photos";
+    const section = editorSection(id, url.searchParams.get("section"));
     if (url.pathname === editorRoot) {
-      return dashboard(pages, id, page, await readPage(db, id), url.searchParams.get("notice"), email, photos, Boolean(env.PHOTO_BUCKET));
+      return dashboard(pages, id, page, await readPage(db, id), url.searchParams.get("notice"), email, photos, Boolean(env.PHOTO_BUCKET), section);
     }
     if (url.pathname === "/editor/preview") {
       const version = parseVersion(url.searchParams.get("version"));
       const state = await readPage(db, id);
-      if (version !== state.draftVersion || state.draftVersion <= state.publishedVersion) return conflict(id, photos);
+      if (version !== state.draftVersion || state.draftVersion <= state.publishedVersion) return conflict(id, photos, section);
       const target = new URL(page.path, url.origin);
       const asset = await env.ASSETS.fetch(new Request(target));
       if (!asset.ok || !asset.headers.get("Content-Type")?.includes("text/html")) {
-        return message("Preview unavailable", "The page could not be loaded. Open the editor to try again.", 503, dashboardPath(id));
+        return message("Preview unavailable", "The page could not be loaded. Open the editor to try again.", 503, dashboardPath(id, photos, section));
       }
       const published = await readPublished(db, id);
-      return renderPage(asset, id, {...published, [id]: state.draft}, {version, photos});
+      return renderPage(asset, id, {...published, [id]: state.draft}, {version, photos, section});
     }
   }
 
@@ -150,18 +157,19 @@ async function handleEdit(context, url) {
     const id = form?.get("page");
     const version = parseVersion(form?.get("version"));
     if (!Object.hasOwn(pages, id) || version === null) return message("Request unavailable", "Open the editor to try again.", 400);
+    const section = editorSection(id, form.get("section"));
     if (isSave) {
       const draft = formDataToDraft(form, pages[id]);
-      if (!draft) return message("Text could not be saved", "Each field needs a value within its length limit.", 422, dashboardPath(id));
+      if (!draft) return message("Text could not be saved", "Each field needs a value within its length limit.", 422, dashboardPath(id, false, section));
       const state = await readPage(db, id);
-      if (state.draftVersion !== version) return conflict(id);
+      if (state.draftVersion !== version) return conflict(id, false, section);
       if (state.draft.$photos) draft.$photos = state.draft.$photos;
-      if (!await saveDraft(db, id, version, draft)) return conflict(id);
-      return redirect(dashboardPath(id) + "&notice=saved");
+      if (!await saveDraft(db, id, version, draft)) return conflict(id, false, section);
+      return editorNotice(id, false, section, "saved", form.get("panel"));
     }
     const photos = form.get("tab") === "photos";
-    if (!await publishDraft(db, id, version)) return conflict(id, photos);
-    return redirect(dashboardPath(id, photos) + "&notice=published");
+    if (!await publishDraft(db, id, version)) return conflict(id, photos, section);
+    return editorNotice(id, photos, section, "published");
   }
 
   return message("Page unavailable", "Choose a page from the editor.", 404);
