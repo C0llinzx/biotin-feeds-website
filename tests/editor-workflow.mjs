@@ -114,7 +114,11 @@ const dashboard = await request("/editor/?page=layer-mash", {token});
 assert.equal(dashboard.status, 200);
 assert.match(dashboard.headers.get("Cache-Control"), /no-store/);
 assert.equal(dashboard.headers.get("Referrer-Policy"), "same-origin");
-assert.match(await dashboard.text(), /Save draft/);
+const dashboardMarkup = await dashboard.text();
+assert.match(dashboardMarkup, /Save draft/);
+assert.match(dashboardMarkup, /aria-haspopup="dialog" hidden>Play tutorial/);
+assert.equal((dashboardMarkup.match(/data-tutorial-step=/g) ?? []).length, 4);
+assert.match(dashboardMarkup, /<script src="\/assets\/biotin-tutorial\.js" defer>/);
 
 const page = "layer-mash";
 const body = Object.fromEntries(pages[page].fields.map(field => [field.id, field.value]));

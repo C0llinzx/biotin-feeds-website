@@ -349,6 +349,89 @@ details .editor-photo-form { margin-top: 0.5rem; }
 .editor-message { margin-inline: auto; max-width: 42rem; padding: 2rem 1rem; }
 .editor-message main { margin-top: 2rem; }
 
+.biotin-editor .editor-tutorial-trigger {
+  background: transparent;
+  border-color: transparent;
+  color: #e8deeb;
+  justify-content: flex-start;
+  margin-top: 0.65rem;
+  padding-inline: 0.7rem;
+}
+.biotin-editor .editor-tutorial-trigger:hover {
+  background: #35233b;
+  color: #fff;
+}
+.biotin-editor [data-tutorial-highlight] {
+  border-radius: 0.45rem;
+  outline: 3px solid #a966bc;
+  outline-offset: 4px;
+}
+.editor-tutorial {
+  background: var(--editor-surface);
+  border: 1px solid #d8c8de;
+  border-radius: 0.9rem;
+  box-shadow: 0 0.6rem 2.2rem #21152635;
+  color: var(--editor-ink);
+  inset: auto 1.25rem 1.25rem auto;
+  margin: 0;
+  max-block-size: calc(100dvh - 2.5rem);
+  max-inline-size: calc(100% - 2.5rem);
+  overscroll-behavior: contain;
+  padding: 1.2rem;
+  width: 29rem;
+}
+.editor-tutorial::backdrop { background: #22172845; }
+.editor-tutorial-progress {
+  align-items: baseline;
+  color: var(--editor-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  gap: 0.25rem 0.65rem;
+  justify-content: space-between;
+}
+.editor-tutorial-progress p { font-weight: 650; margin: 0; }
+.editor-tutorial-progress span { font-variant-numeric: tabular-nums; }
+.editor-tutorial progress {
+  accent-color: var(--editor-accent);
+  block-size: 0.35rem;
+  display: block;
+  margin-block: 0.5rem 1rem;
+  width: 100%;
+}
+.editor-tutorial h2 {
+  font-size: 1.3rem;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  margin: 0 0 0.45rem;
+}
+.editor-tutorial h2:focus { outline: none; }
+.editor-tutorial section > p { color: var(--editor-muted); margin: 0; }
+.editor-tutorial-preview {
+  align-items: center;
+  background: var(--editor-tint);
+  border-radius: 0.5rem;
+  color: var(--editor-accent);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  gap: 0.35rem 0.65rem;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  padding: 0.55rem 0.65rem;
+}
+.editor-tutorial-actions, .editor-tutorial-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  justify-content: space-between;
+}
+.editor-tutorial-actions {
+  border-top: 1px solid var(--editor-line);
+  margin-top: 1.1rem;
+  padding-top: 0.85rem;
+}
+
 .biotin-draft-toolbar {
   align-items: center;
   background: #fff;
@@ -395,6 +478,7 @@ details .editor-photo-form { margin-top: 0.5rem; }
     grid-row: 2;
   }
   .biotin-editor .editor-collections a { padding: 0.45rem 0.55rem; }
+  .biotin-editor .editor-tutorial-trigger { margin-top: 0; min-height: 2.4rem; padding-inline: 0.55rem; }
   .editor-account { border: 0; margin: 0; padding: 0.15rem 0; text-align: end; }
   .biotin-editor .editor-account a { justify-self: end; }
   .editor-workspace:has(> .editor-index) { grid-template-columns: minmax(0, 1fr); }
@@ -411,4 +495,11 @@ details .editor-photo-form { margin-top: 0.5rem; }
   .biotin-editor .editor-button, .biotin-editor button { font-size: 0.8rem; padding-inline: 0.55rem; }
   .editor-panel { scroll-margin-top: 7.5rem; }
   .editor-field input, .editor-field textarea, .editor-product-search input { font-size: 1rem; }
+  .editor-tutorial {
+    inset: auto 0.65rem 0.65rem 0.65rem;
+    max-block-size: calc(100dvh - 1.3rem);
+    max-inline-size: none;
+    padding: 1rem;
+    width: auto;
+  }
 }
