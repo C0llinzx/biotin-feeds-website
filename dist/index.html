@@ -39,7 +39,8 @@
   <link rel="stylesheet" href="assets/premium-interactions.css">
   <link rel="stylesheet" href="assets/responsive-fixes.css?v=20260915a">
   <link rel="stylesheet" href="assets/content-update.css?v=20260915e">
-  <link rel="stylesheet" href="assets/event-recap.css?v=2026-kano-2">
+  <link rel="stylesheet" href="assets/event-recap.css?v=2026-kano-3">
+  <script src="assets/event-recap.js" defer></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -342,20 +343,35 @@
         <figure class="event-tile event-team">
           <img class="event-team-photo" src="assets/events/kano-2026-team.jpg" alt="Four members of the Biotin Feeds team inside the Kano poultry exhibition" width="1280" height="960" loading="lazy" decoding="async">
         </figure>
-        <article class="event-tile event-presentation">
-          <img class="event-stage-photo" src="assets/events/kano-2026-stage.jpg" alt="The Biotin Feeds presentation at the conference stage" width="1152" height="655" loading="lazy" decoding="async">
-          <div class="event-tile-copy">
-            <p class="event-kicker">Our presentation</p>
-            <h3 data-content-field="event-presentation">Precise Nutrition for Maximum Poultry Profitability &amp; Healthy Consumers</h3>
+        <div class="event-gallery">
+          <div class="event-gallery-window" tabindex="0" role="region" aria-label="Kano event photos and highlights">
+            <div class="event-gallery-track">
+              <div class="event-gallery-set">
+                <article class="event-tile event-highlight event-presentation">
+                  <img class="event-stage-photo" src="assets/events/kano-2026-stage.jpg" alt="The Biotin Feeds presentation at the conference stage" width="1152" height="655" loading="lazy" decoding="async">
+                  <div class="event-tile-copy">
+                    <p class="event-kicker">Our presentation</p>
+                    <h3 data-content-field="event-presentation">Precise Nutrition for Maximum Poultry Profitability &amp; Healthy Consumers</h3>
+                  </div>
+                </article>
+                <article class="event-tile event-highlight event-booth">
+                  <img class="event-booth-photo" src="assets/events/kano-2026-booth.jpg" alt="Conference visitors at the Biotin Feeds booth with poultry feed on display" width="1080" height="810" loading="lazy" decoding="async">
+                  <div class="event-tile-copy">
+                    <h3 data-content-field="event-booth">Booth B23</h3>
+                    <p data-content-field="event-feed-message">Good quality, safe feeds at the best price you can get.</p>
+                  </div>
+                </article>
+                <figure class="event-tile event-highlight event-feed-display">
+                  <img class="event-feed-display-photo" src="assets/events/kano-2026-feed-display.jpg" alt="Biotin Feeds poultry feed bags and samples displayed at the Kano exhibition booth" width="720" height="960" loading="lazy" decoding="async">
+                </figure>
+                <div class="event-tile event-highlight event-statistic">
+                  <p data-content-field="event-statistic">2 days in Kano</p>
+                </div>
+              </div>
+            </div>
           </div>
-        </article>
-        <article class="event-tile event-booth">
-          <img class="event-booth-photo" src="assets/events/kano-2026-booth.jpg" alt="Conference visitors at the Biotin Feeds booth with poultry feed on display" width="1080" height="810" loading="lazy" decoding="async">
-          <div class="event-tile-copy">
-            <h3 data-content-field="event-booth">Booth B23</h3>
-            <p data-content-field="event-feed-message">Good quality, safe feeds at the best price you can get.</p>
-          </div>
-        </article>
+          <button type="button" class="event-gallery-toggle" hidden>Pause photos</button>
+        </div>
       </div>
     </section>
 

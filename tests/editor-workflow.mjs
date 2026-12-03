@@ -212,21 +212,22 @@ assert.equal((await request("/media/" + replacementKey)).status, 404);
 assert.ok(objects.has(replacementKey));
 
 const eventEditor = await request("/editor/?page=home&tab=photos", {token});
-assert.match(await eventEditor.text(), /Event photos/);
-const eventPhoto = photoForm("home", 3, "replace", "event-team", testPng);
+assert.match(await eventEditor.text(), /Event photos[\s\S]*Feed display/);
+const eventPhoto = photoForm("home", 3, "replace", "event-feed-display", testPng);
 assert.equal((await request("/editor/images", {token,photoForm:eventPhoto})).status, 303);
 const eventKey = [...objects.keys()].at(-1);
 const eventText = Object.fromEntries(pages.home.fields.map(field => [field.id, field.value]));
-Object.assign(eventText, {page:"home", version:"4", "event-heading":"Biotin Feeds event recap"});
+Object.assign(eventText, {page:"home", version:"4", "event-statistic":"Two days in Kano"});
 assert.equal((await request("/editor/save", {token,body:eventText})).status, 303);
 assert.equal((await request("/editor/preview?page=home&version=5", {token})).status, 200);
-assert.ok(effect("#events img.event-team-photo", "setAttribute").includes("/editor/media/" + eventKey));
-assert.deepEqual(effect('[data-content-field="event-heading"]', "setInnerContent"), [eventText["event-heading"]]);
+assert.ok(effect("#events img.event-feed-display-photo", "setAttribute").includes("/editor/media/" + eventKey));
+assert.deepEqual(effect('[data-content-field="event-statistic"]', "setInnerContent"), [eventText["event-statistic"]]);
 assert.equal((await request("/media/" + eventKey)).status, 404);
 assert.equal((await request("/editor/publish", {token,body:{page:"home",version:"5"}})).status, 303);
 assert.equal((await request("/media/" + eventKey)).status, 200);
 await request("/");
-assert.ok(effect("#events img.event-team-photo", "setAttribute").includes("/media/" + eventKey));
+assert.ok(effect("#events img.event-feed-display-photo", "setAttribute").includes("/media/" + eventKey));
+assert.deepEqual(effect('[data-content-field="event-statistic"]', "setInnerContent"), [eventText["event-statistic"]]);
 
 assert.equal((await request("/editor/images", {token, photoForm:photoForm(page, 2, "replace", "product", testPng)})).status, 303);
 const productKey = [...objects.keys()].at(-1);
