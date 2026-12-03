@@ -197,7 +197,9 @@
   align-self: start;
   display: grid;
   gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
   max-height: calc(100dvh - 7rem);
+  min-width: 0;
   overflow: auto;
   position: sticky;
   scrollbar-width: thin;
@@ -332,6 +334,17 @@
 details .editor-photo-form { margin-top: 0.5rem; }
 .editor-photo-form button { margin-top: 0.6rem; }
 .editor-photo-form input[type="file"] { font-size: 0.85rem; }
+.editor-photo-form input::file-selector-button {
+  background: var(--editor-tint);
+  border: 0;
+  border-radius: 0.3rem;
+  color: var(--editor-accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+  margin-inline-end: 0.5rem;
+  padding: 0.3rem 0.45rem;
+}
 .biotin-editor .editor-remove-photo { color: #8b333d; }
 .editor-message { margin-inline: auto; max-width: 42rem; padding: 2rem 1rem; }
 .editor-message main { margin-top: 2rem; }

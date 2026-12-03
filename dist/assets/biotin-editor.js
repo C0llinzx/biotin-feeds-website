@@ -4,7 +4,7 @@ const draftForm = document.getElementById("editor-form");
 const currentPanel = draftForm?.elements.namedItem("panel");
 const previewLink = document.getElementById("preview-link");
 const statusMessage = document.getElementById("editor-status");
-let dirty = false;
+const changedFields = new Set();
 
 function showPanel(id) {
   const selected = panels.find(panel => panel.id === id) ?? panels[0];
@@ -49,11 +49,17 @@ if (search) {
 }
 
 if (draftForm) {
-  draftForm.addEventListener("input", () => {
-    dirty = true;
-    statusMessage.textContent = "Unsaved changes";
-    statusMessage.dataset.state = "unsaved";
-    previewLink?.setAttribute("aria-disabled", "true");
+  const originalStatus = statusMessage.textContent;
+  const originalState = statusMessage.dataset.state;
+  draftForm.addEventListener("input", event => {
+    const field = event.target;
+    if (field.value === field.defaultValue) changedFields.delete(field);
+    else changedFields.add(field);
+    const dirty = changedFields.size > 0;
+    statusMessage.textContent = dirty ? "Unsaved changes" : originalStatus;
+    statusMessage.dataset.state = dirty ? "unsaved" : originalState;
+    if (dirty) previewLink?.setAttribute("aria-disabled", "true");
+    else previewLink?.removeAttribute("aria-disabled");
   });
 
   draftForm.addEventListener("invalid", event => {
@@ -64,14 +70,14 @@ if (draftForm) {
   }, true);
 
   previewLink?.addEventListener("click", event => {
-    if (!dirty) return;
+    if (!changedFields.size) return;
     event.preventDefault();
     statusMessage.textContent = "Save the draft before previewing";
   });
 
-  draftForm.addEventListener("submit", () => { dirty = false; });
+  draftForm.addEventListener("submit", () => changedFields.clear());
   addEventListener("beforeunload", event => {
-    if (!dirty) return;
+    if (!changedFields.size) return;
     event.preventDefault();
     event.returnValue = true;
   });
