@@ -139,6 +139,7 @@
 }
 
 .event-highlight {
+  position: relative;
   inline-size: 18rem;
   inline-size: calc((100cqi - 2 * var(--event-gap)) / 3);
 }
@@ -241,4 +242,14 @@
   block-size: 100%;
   min-block-size: 0;
   object-fit: contain;
+}
+
+.event-highlight::after {
+  border: 1px solid #c0afbf;
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 1;
 }
