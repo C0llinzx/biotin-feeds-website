@@ -80,7 +80,7 @@
 }
 
 .event-team {
-  background: #352237;
+  background: #f7f4e8;
   grid-column: span 7;
   min-block-size: clamp(18rem, 36vw, 32rem);
   position: relative;
@@ -89,8 +89,8 @@
 .event-team img {
   block-size: 100%;
   inline-size: 100%;
-  object-fit: cover;
-  object-position: center 57%;
+  object-fit: contain;
+  object-position: center;
   position: absolute;
   inset: 0;
 }
@@ -217,4 +217,18 @@
   .event-team { grid-column: auto; }
   .event-team { aspect-ratio: 4 / 3; min-block-size: 0; }
   .event-highlight { inline-size: 85cqi; }
+}
+
+.event-full-image {
+  align-content: stretch;
+  background: #f7f4ef;
+  position: relative;
+}
+.event-full-image img {
+  aspect-ratio: auto;
+  inset: 0;
+  position: absolute;
+  block-size: 100%;
+  min-block-size: 0;
+  object-fit: contain;
 }
